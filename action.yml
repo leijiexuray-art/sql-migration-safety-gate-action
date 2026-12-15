@@ -1,0 +1,47 @@
+name: 'SQL Migration Safety Gate'
+description: 'Zero-dependency PostgreSQL migration lock-risk & zero-downtime CI gate. Blocks table-locking DDL before production.'
+author: 'PriceGate'
+
+branding:
+  icon: 'database'
+  color: 'blue'
+
+inputs:
+  paths:
+    description: 'Glob pattern(s) for SQL migration files (comma or newline separated).'
+    required: false
+    default: 'migrations/**/*.sql'
+  fail_on:
+    description: 'Minimum severity to fail the check (CRITICAL, HIGH, MEDIUM, LOW, NONE).'
+    required: false
+    default: 'HIGH'
+  license_key:
+    description: 'Optional PriceGate Pro license key for team policies and priority support.'
+    required: false
+    default: ''
+
+outputs:
+  verdict:
+    description: 'Gate verdict: PASS, WARN, or BLOCK.'
+    value: ${{ steps.sql_gate.outputs.verdict }}
+  critical_count:
+    description: 'Number of CRITICAL findings.'
+    value: ${{ steps.sql_gate.outputs.critical_count }}
+  high_count:
+    description: 'Number of HIGH findings.'
+    value: ${{ steps.sql_gate.outputs.high_count }}
+  report_markdown:
+    description: 'Full Markdown audit report.'
+    value: ${{ steps.sql_gate.outputs.report_markdown }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Run SQL Migration Safety Gate
+      id: sql_gate
+      shell: bash
+      env:
+        INPUT_PATHS: ${{ inputs.paths }}
+        INPUT_FAIL_ON: ${{ inputs.fail_on }}
+        INPUT_LICENSE_KEY: ${{ inputs.license_key }}
+      run: python3 "${{ github.action_path }}/entrypoint.py"
